@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: es-postgres
+    environment:
+      POSTGRES_DB: es_account_db
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: "1234"
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d es_account_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  axonserver:
+    image: axoniq/axonserver:2026.1.8-jdk-21
+    container_name: es-axonserver
+    hostname: axonserver
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+      AXONIQ_AXONSERVER_HOSTNAME: localhost
+      AXONIQ_AXONSERVER_DEVMODE_ENABLED: "true"
+    ports:
+      - "8024:8024"
+      - "8124:8124"
+    volumes:
+      - axonserver_data:/axonserver/data
+      - axonserver_events:/axonserver/events
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: es-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: "1234"
+    ports:
+      - "8088:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  axonserver_data:
+  axonserver_events:
